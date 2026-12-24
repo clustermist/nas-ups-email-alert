@@ -1,0 +1,23 @@
+services:
+  ups-alert:
+    image: python:3.12-alpine
+    container_name: ups-alert
+    restart: unless-stopped
+    network_mode: host
+    volumes:
+      - ./ups_alert.py:/app/ups_alert.py:ro
+    environment:
+      # NUT server on the UGREEN NAS itself
+      NUT_HOST: "127.0.0.1"
+      NUT_PORT: "3493"
+      UPS_NAME: "ups"
+      NUT_USER: "nut"
+      NUT_PASSWORD: "nut"
+      POLL_SECONDS: "10"
+      # Sender mailbox (fill in your own; use an app password / auth code)
+      SMTP_HOST: "smtp.qq.com"
+      SMTP_PORT: "465"
+      SMTP_USER: "your-mailbox@qq.com"
+      SMTP_PASSWORD: "your-smtp-auth-code"
+      MAIL_TO: "your-mailbox@example.com"
+    command: ["python3", "/app/ups_alert.py"]
