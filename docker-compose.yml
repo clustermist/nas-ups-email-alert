@@ -4,8 +4,6 @@ services:
     container_name: ups-alert
     restart: unless-stopped
     network_mode: host
-    volumes:
-      - ./ups_alert.py:/app/ups_alert.py:ro
     environment:
       # NUT server on the UGREEN NAS itself
       NUT_HOST: "127.0.0.1"
@@ -20,4 +18,13 @@ services:
       SMTP_USER: "your-mailbox@qq.com"
       SMTP_PASSWORD: "your-smtp-auth-code"
       MAIL_TO: "your-mailbox@example.com"
-    command: ["python3", "/app/ups_alert.py"]
+    # Pull the latest script from GitHub on every start, then run it.
+    # No local files needed: just paste this compose into your NAS Docker panel.
+    command:
+      - sh
+      - -c
+      - |
+        apk add --no-cache git >/dev/null &&
+        rm -rf /app &&
+        git clone --depth 1 https://github.com/clustermist/nas-ups-email-alert.git /app &&
+        exec python3 /app/ups_alert.py
