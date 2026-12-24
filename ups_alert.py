@@ -116,7 +116,13 @@ def main():
         try:
             v = nut_query()
             tokens = set(v.get("ups.status", "").split())
-            now = datetime.now(ZoneInfo(os.environ.get("TZ", "Asia/Shanghai"))).strftime("%Y-%m-%d %H:%M:%S")
+            tz_name = os.environ.get("TZ")
+            # TZ env wins; otherwise use the container/host local timezone,
+            # falling back to Asia/Shanghai (containers often default to UTC).
+            tz = ZoneInfo(tz_name) if tz_name else datetime.now().astimezone().tzinfo
+            if tz is not None and str(tz) == "UTC":
+                tz = ZoneInfo("Asia/Shanghai")
+            now = datetime.now(tz).strftime("%Y-%m-%d %H:%M:%S")
             if prev_tokens is not None:
                 if "OB" in tokens and "OB" not in prev_tokens:
                     send_mail(
