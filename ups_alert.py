@@ -39,18 +39,44 @@ def nut_query():
         if NUT_USER:
             cmd(f"USERNAME {NUT_USER}")
             cmd(f"PASSWORD {NUT_PASSWORD}")
-        f.write(f"LIST VAR {UPS_NAME}\n".encode())
-        variables = {}
-        while True:
-            line = f.readline().decode(errors="replace").strip()
-            if line.startswith("END LIST VAR"):
-                break
-            if line.startswith("VAR "):
-                parts = line.split(" ", 3)
-                if len(parts) == 4:
-                    variables[parts[2]] = parts[3].strip('"')
-            elif line.startswith("ERR"):
-                raise RuntimeError(f"NUT error: {line}")
+
+        def list_var(name):
+            f.write(f"LIST VAR {name}\n".encode())
+            variables = {}
+            while True:
+                line = f.readline().decode(errors="replace").strip()
+                if line.startswith("END LIST VAR"):
+                    return variables
+                if line.startswith("VAR "):
+                    parts = line.split(" ", 3)
+                    if len(parts) == 4:
+                        variables[parts[2]] = parts[3].strip('"')
+                elif line.startswith("ERR"):
+                    raise RuntimeError(f"NUT error: {line}")
+
+        global UPS_NAME
+        try:
+            variables = list_var(UPS_NAME)
+        except RuntimeError as e:
+            if "UNKNOWN-UPS" not in str(e):
+                raise
+            # Auto-detect: ask the server which UPS names it exports
+            # (UGREEN NAS uses "ups0", Synology uses "ups", etc.)
+            f.write(b"LIST UPS\n")
+            detected = None
+            while True:
+                line = f.readline().decode(errors="replace").strip()
+                if line.startswith("END LIST UPS"):
+                    break
+                if line.startswith("UPS "):
+                    detected = line.split(" ")[1]
+                elif line.startswith("ERR"):
+                    raise RuntimeError(f"NUT error: {line}")
+            if not detected:
+                raise
+            print(f"UPS_NAME {UPS_NAME!r} not found, using detected {detected!r}", flush=True)
+            UPS_NAME = detected
+            variables = list_var(UPS_NAME)
         cmd("LOGOUT")
         return variables
 
