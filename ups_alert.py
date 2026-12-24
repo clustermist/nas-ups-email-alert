@@ -109,7 +109,7 @@ def describe(v):
 
 
 def main():
-    print("ups-alert started", flush=True)
+    print("ups-alert started (GHCR image)", flush=True)
     prev_tokens = None
     low_notified = False
     while True:
