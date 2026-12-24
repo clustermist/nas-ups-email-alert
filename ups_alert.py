@@ -11,6 +11,7 @@ import ssl
 import time
 from datetime import datetime
 from email.message import EmailMessage
+from zoneinfo import ZoneInfo
 
 NUT_HOST = os.environ.get("NUT_HOST", "127.0.0.1")
 NUT_PORT = int(os.environ.get("NUT_PORT", "3493"))
@@ -115,7 +116,7 @@ def main():
         try:
             v = nut_query()
             tokens = set(v.get("ups.status", "").split())
-            now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            now = datetime.now(ZoneInfo(os.environ.get("TZ", "Asia/Shanghai"))).strftime("%Y-%m-%d %H:%M:%S")
             if prev_tokens is not None:
                 if "OB" in tokens and "OB" not in prev_tokens:
                     send_mail(
